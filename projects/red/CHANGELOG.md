@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.4.2](https://github.com/davidaparicio/microsvcs/compare/red/3.4.1...red/3.4.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **build:** unblock image publishing ([0709a62](https://github.com/davidaparicio/microsvcs/commit/0709a629f695a84eb57b604ef5966aed795bf02d))
+* red production crash, git-sync probes and skipped image builds ([65ed142](https://github.com/davidaparicio/microsvcs/commit/65ed1426e0923000538fdd3212ea277d6b053879))
+* **red:** start without the git-sync sidecar ([453091c](https://github.com/davidaparicio/microsvcs/commit/453091c68be19ca63133e06c8c682924f2b38cce)), closes [#347](https://github.com/davidaparicio/microsvcs/issues/347)
+
 ## [3.4.1](https://github.com/davidaparicio/microsvcs/compare/red/3.4.0...red/3.4.1) (2026-02-17)
 
 
