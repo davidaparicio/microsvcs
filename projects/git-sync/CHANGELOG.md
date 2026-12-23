@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.4](https://github.com/davidaparicio/microsvcs/compare/git-sync/0.2.3...git-sync/0.2.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **build:** unblock image publishing ([0709a62](https://github.com/davidaparicio/microsvcs/commit/0709a629f695a84eb57b604ef5966aed795bf02d))
+* **git-sync:** keep probes green when a later sync fails ([1fb1074](https://github.com/davidaparicio/microsvcs/commit/1fb1074b5c53137218033ba1fc1beff7263b9647))
+* red production crash, git-sync probes and skipped image builds ([65ed142](https://github.com/davidaparicio/microsvcs/commit/65ed1426e0923000538fdd3212ea277d6b053879))
+
 ## [0.2.3](https://github.com/davidaparicio/microsvcs/compare/git-sync/0.2.2...git-sync/0.2.3) (2026-01-29)
 
 

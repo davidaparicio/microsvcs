@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.3](https://github.com/davidaparicio/microsvcs/compare/green/3.3.2...green/3.3.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **build:** unblock image publishing ([0709a62](https://github.com/davidaparicio/microsvcs/commit/0709a629f695a84eb57b604ef5966aed795bf02d))
+
 ## [3.3.2](https://github.com/davidaparicio/microsvcs/compare/green/3.3.1...green/3.3.2) (2026-02-17)
 
 
