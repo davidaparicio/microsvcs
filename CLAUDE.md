@@ -55,6 +55,7 @@ Full platform:
 - `GET /metrics` — render-time metrics (Prometheus text format)
 
 git-sync additionally exposes `GET /readyz` (ready once the first sync succeeds).
+Its `/healthz` is liveness only; sync failures show up in `/metrics` (`healthy`, `errorCount`).
 
 ## Deployment Flow
 
@@ -76,8 +77,8 @@ Run `kargo/generate.sh` to regenerate manifests in `kargo/generated/`.
 
 ## Known Issues
 
-### Red config path divergence
-Red's `webcolor_ff.go:84` defaults to `/app/config/demo-flags.goff.yaml` while blue/green/yellow use `./demo-flags.goff.yaml`. All services bake the file into the image at `/app/demo-flags.goff.yaml`. Red works in dev/staging (git-sync sidecar mounts at `/app/config/`) but crashes in production without the sidecar.
+### Red config path
+All color services default to `./demo-flags.goff.yaml`, baked into the image at `/app/demo-flags.goff.yaml`. Red's overlays set `-configFile` explicitly: dev/staging read `/app/config/` (written by the git-sync sidecar), production reads the baked-in file (images up to 3.4.1 default to `/app/config/` and crash without it).
 
 ### git-sync not in ArgoCD
 git-sync is intentionally excluded from `argocd/applicationset.yaml` (commented out). Kargo stages exist and report healthy for dev/staging, but this is a false green — those stages only commit to git without an `argocd-update` step, so nothing actually deploys. Production stage fails because it does have `argocd-update`.

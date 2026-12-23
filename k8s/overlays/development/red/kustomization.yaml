@@ -102,5 +102,10 @@ patches:
         - name: shared-config
           mountPath: /app/config
           readOnly: true
+    # Read the flags synced by the sidecar instead of the file baked into the image
+    - op: add
+      path: /spec/template/spec/containers/0/args
+      value:
+        - -configFile=/app/config/demo-flags.goff.yaml
   target:
     kind: Deployment

@@ -29,6 +29,12 @@ patches:
     - op: replace
       path: /spec/template/spec/containers/0/resources/limits/cpu
       value: "500m"
+    # No git-sync sidecar here: read the flags baked into the image. Explicit
+    # because images up to 3.4.1 default to /app/config, which does not exist.
+    - op: add
+      path: /spec/template/spec/containers/0/args
+      value:
+        - -configFile=/app/demo-flags.goff.yaml
   target:
     kind: Deployment
 - patch: |-

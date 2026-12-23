@@ -179,10 +179,19 @@ func (s *Syncer) GetStatus() map[string]any {
 	}
 }
 
+// IsHealthy reports whether the most recent sync succeeded.
 func (s *Syncer) IsHealthy() bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.healthy
+}
+
+// IsReady reports whether at least one sync has succeeded. It stays true when
+// later syncs fail: the files already in TargetPath are still valid to serve.
+func (s *Syncer) IsReady() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.syncCount > 0
 }
 
 // Close releases the git client's temporary work directory.

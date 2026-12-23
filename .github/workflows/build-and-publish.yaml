@@ -5,6 +5,15 @@ on:
     branches: [main]
     paths:
       - 'projects/**'
+  # Manual rebuild, e.g. to catch up after failed runs: push builds only cover
+  # the projects changed in that push. Publishes sha-* and latest tags only.
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Project to build and publish
+        type: choice
+        default: all
+        options: [all, red, blue, green, yellow, git-sync]
 
 # NOTE: Quay.io does not support OIDC/keyless authentication natively.
 # QUAY_TOKEN is a long-lived robot account token stored as a GitHub secret.
@@ -19,6 +28,7 @@ env:
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -49,6 +59,8 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   detect-changes:
+    # A manual run can be started from any branch; only main may publish
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -67,13 +79,24 @@ jobs:
 
       - name: Detect changed projects
         id: set-matrix
+        env:
+          BASE_SHA: ${{ github.event.before }} # empty on workflow_dispatch
+          HEAD_SHA: ${{ github.sha }}
+          REQUESTED: ${{ inputs.project }} # empty on push
         run: |
-          BASE_SHA=${{ github.event.before }}
-          HEAD_SHA=${{ github.sha }}
+          # Without a usable base commit (first push, force-push) build everything
+          if [ -z "$REQUESTED" ] && ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::warning::Base commit '$BASE_SHA' not found, building all projects"
+            REQUESTED=all
+          fi
 
           PROJECTS=()
           for project in red blue green yellow git-sync; do
-            if git diff --name-only $BASE_SHA $HEAD_SHA | grep -q "projects/$project/"; then
+            if [ -n "$REQUESTED" ]; then
+              if [ "$REQUESTED" = all ] || [ "$REQUESTED" = "$project" ]; then
+                PROJECTS+=("\"$project\"")
+              fi
+            elif ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- "projects/$project/"; then
               PROJECTS+=("\"$project\"")
             fi
           done
@@ -88,7 +111,10 @@ jobs:
 
   build-and-push:
     needs: [release-please, detect-changes]
-    if: needs.detect-changes.outputs.has_changes == 'true'
+    # Not gated on release-please: if it fails (e.g. expired GH_TOKEN) the run is
+    # still red, but dev images ship. Re-running its failed job also re-runs this
+    # one, which then adds the semver tag if a release was created.
+    if: ${{ !cancelled() && needs.detect-changes.result == 'success' && needs.detect-changes.outputs.has_changes == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -130,6 +156,9 @@ jobs:
       - name: Determine build metadata
         id: metadata
         run: |
+          # github.event.head_commit is only set on push
+          echo "build_date=$(git show -s --format=%cI HEAD)" >> $GITHUB_OUTPUT
+
           PROJECT="${{ matrix.project }}"
           RELEASE_CREATED="${{ needs.release-please.outputs[format('{0}--release_created', matrix.project)] }}"
           VERSION="${{ needs.release-please.outputs[format('{0}--version', matrix.project)] }}"
@@ -186,7 +215,7 @@ jobs:
           platforms: linux/amd64
           build-args: |
             VERSION=${{ steps.metadata.outputs.build_version }}
-            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+            BUILD_DATE=${{ steps.metadata.outputs.build_date }}
             GIT_COMMIT=${{ github.sha }}
           # Scope cache per project and ref to prevent cross-branch cache poisoning
           cache-from: type=gha,scope=${{ matrix.project }}-${{ github.ref_name }}
@@ -220,7 +249,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           build-args: |
             VERSION=${{ steps.metadata.outputs.build_version }}
-            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+            BUILD_DATE=${{ steps.metadata.outputs.build_date }}
             GIT_COMMIT=${{ github.sha }}
           # Scope cache per project and ref to prevent cross-branch cache poisoning
           cache-from: type=gha,scope=${{ matrix.project }}-${{ github.ref_name }}

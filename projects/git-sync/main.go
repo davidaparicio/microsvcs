@@ -66,7 +66,7 @@ func main() {
 	// HTTP server for health checks
 	e := echo.New()
 	e.HideBanner = true
-	e.GET("/healthz", healthzHandler(syncer))
+	e.GET("/healthz", healthzHandler)
 	e.GET("/readyz", readyzHandler(syncer))
 	e.GET("/metrics", metricsHandler(syncer))
 	e.GET("/version", versionHandler)
@@ -92,18 +92,16 @@ func main() {
 	}
 }
 
-func healthzHandler(syncer *sync.Syncer) echo.HandlerFunc {
-	return func(c echo.Context) error {
-		if syncer.IsHealthy() {
-			return c.NoContent(http.StatusNoContent)
-		}
-		return c.NoContent(http.StatusServiceUnavailable)
-	}
+// healthzHandler is the liveness probe: it only says the process is serving.
+// A failed sync must not fail it, since a restart cannot fix the git remote.
+// Sync failures are reported by /metrics (healthy, errorCount).
+func healthzHandler(c echo.Context) error {
+	return c.NoContent(http.StatusNoContent)
 }
 
 func readyzHandler(syncer *sync.Syncer) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		if syncer.IsHealthy() {
+		if syncer.IsReady() {
 			return c.JSON(http.StatusOK, map[string]string{"status": "ready"})
 		}
 		return c.JSON(http.StatusServiceUnavailable, map[string]string{"status": "not ready"})
