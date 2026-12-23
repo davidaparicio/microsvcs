@@ -55,6 +55,7 @@ Full platform:
 - `GET /metrics` — render-time metrics (Prometheus text format)
 
 git-sync additionally exposes `GET /readyz` (ready once the first sync succeeds).
+Its `/healthz` is liveness only; sync failures show up in `/metrics` (`healthy`, `errorCount`).
 
 ## Deployment Flow
 

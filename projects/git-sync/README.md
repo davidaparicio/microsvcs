@@ -31,8 +31,8 @@ All configuration is done via environment variables:
 
 ## Endpoints
 
-- `GET /healthz` - Returns 204 if healthy, 503 if not
-- `GET /readyz` - Returns JSON readiness status
+- `GET /healthz` - Liveness: returns 204 while the process is serving, even if the last sync failed
+- `GET /readyz` - Readiness: returns 200 once a first sync has succeeded, 503 before that (JSON)
 - `GET /metrics` - Returns JSON metrics (sync count, errors, last sync time, etc.)
 - `GET /version` - Returns version information
 
