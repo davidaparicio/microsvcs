@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'projects/**'
+      # Runs release-please only: no project changed, so nothing is built
+      - '.github/workflows/build-and-publish.yaml'
   # Manual rebuild, e.g. to catch up after failed runs: push builds only cover
   # the projects changed in that push. Publishes sha-* and latest tags only.
   workflow_dispatch:
@@ -54,7 +56,9 @@ jobs:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
-          token: ${{ secrets.GH_TOKEN }}
+          # Needs the repository setting "Allow GitHub Actions to create and
+          # approve pull requests" (Settings > Actions > General)
+          token: ${{ secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
@@ -111,7 +115,7 @@ jobs:
 
   build-and-push:
     needs: [release-please, detect-changes]
-    # Not gated on release-please: if it fails (e.g. expired GH_TOKEN) the run is
+    # Not gated on release-please: if it fails (e.g. GitHub API error) the run is
     # still red, but dev images ship. Re-running its failed job also re-runs this
     # one, which then adds the semver tag if a release was created.
     if: ${{ !cancelled() && needs.detect-changes.result == 'success' && needs.detect-changes.outputs.has_changes == 'true' }}
